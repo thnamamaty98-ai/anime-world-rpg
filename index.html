@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Anime World RPG 3D</title>
+<style>
+:root{--panel:#101d32eF;--line:#8ca8ca;--gold:#ffdc83}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#132b36;color:#fff;font-family:system-ui,"Noto Sans Thai",sans-serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:9px;top:9px;z-index:3;width:min(250px,66vw);padding:10px 12px;background:var(--panel);border:1px solid #7188a8;border-radius:15px;backdrop-filter:blur(8px);font-size:12px;box-shadow:0 8px 28px #0007}
+.name{font-weight:900;color:var(--gold);font-size:15px}.bar{height:9px;background:#25354b;border-radius:9px;overflow:hidden;margin:3px 0 7px}.fill{height:100%;width:100%}.hp{background:linear-gradient(90deg,#ed466b,#ff9a9f)}.xp{background:linear-gradient(90deg,#37a8ff,#8ff7ff)}.stats{display:flex;justify-content:space-between;color:#d5e1f5}
+#message{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:4;padding:7px 12px;border-radius:12px;background:#111b2ddd;border:1px solid #50617c;font-size:12px;white-space:nowrap;pointer-events:none}
+.controls{position:fixed;inset:auto 0 12px;z-index:5;display:flex;justify-content:space-between;align-items:end;padding:0 12px;pointer-events:none}
+.pad{width:138px;height:138px;position:relative;pointer-events:auto}.key{position:absolute;width:46px;height:46px;border-radius:14px;border:1px solid #8ea5c7aa;background:#17243acc;color:white;font-size:22px;display:grid;place-items:center;user-select:none}
+#up{left:46px;top:0}#down{left:46px;bottom:0}#left{left:0;top:46px}#right{right:0;top:46px}
+.actions{display:grid;grid-template-columns:repeat(2,56px);gap:8px;pointer-events:auto}.act{width:56px;height:56px;border-radius:50%;border:1px solid #b5e8ff;background:linear-gradient(145deg,#28648b,#102c4b);color:white;font-weight:900;font-size:11px;box-shadow:0 4px 0 #09182a;user-select:none}.attack{background:#8c3153dd;border-color:#ffabc4}
+.featurebar{position:fixed;right:8px;top:9px;z-index:4;display:grid;grid-template-columns:repeat(2,auto);gap:5px}.feature{border:1px solid #7da4c8;background:#182b49ee;color:#fff;border-radius:9px;padding:7px 8px;font-size:10px;font-weight:800}
+#overlay{position:fixed;inset:0;z-index:10;background:#08101ddd;display:flex;align-items:center;justify-content:center;padding:18px}.card{max-width:420px;width:100%;padding:22px;background:linear-gradient(145deg,#1d3150,#111b30);border:1px solid #50617c;border-radius:20px;text-align:center;box-shadow:0 15px 60px #0008}.card h1{margin:0 0 8px;color:var(--gold);font-size:26px}.card p{line-height:1.55;color:#d8e5f8}.start{border:0;border-radius:12px;background:linear-gradient(90deg,#ffb84d,#ffdc7b);color:#38250b;font-weight:900;font-size:16px;padding:12px 24px}.hero-select{width:100%;padding:10px;border-radius:10px;background:#101d32;color:white;border:1px solid #7188a8;margin:5px 0 10px}
+@media(min-width:800px){.controls{padding:0 25px 18px}.pad{transform:scale(1.1);transform-origin:bottom left}.actions{transform:scale(1.1);transform-origin:bottom right}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud"><div class="name"><span id="heroName">เร็น</span> · Lv.<span id="level">1</span></div>
+<div>HP <span id="hpText">100/100</span></div><div class="bar"><div class="fill hp" id="hpBar"></div></div>
+<div>EXP <span id="xpText">0/30</span></div><div class="bar"><div class="fill xp" id="xpBar" style="width:0%"></div></div>
+<div class="stats"><span>เหรียญ: <b id="coins">0</b></span><span>กำจัด: <b id="kills">0</b></span></div></div>
+<div id="message">โลก 3D พร้อมให้สำรวจ!</div>
+<div class="featurebar"><button class="feature" id="heroBtn">เปลี่ยนฮีโร่</button><button class="feature" id="cityBtn">เปลี่ยนเมือง</button><button class="feature" id="bossBtn">เรียกบอส</button><button class="feature" id="shopBtn">ซื้อยา 10G</button></div>
+<div class="controls"><div class="pad"><button class="key" id="up">▲</button><button class="key" id="down">▼</button><button class="key" id="left">◀</button><button class="key" id="right">▶</button></div>
+<div class="actions"><button class="act attack" id="attack">โจมตี</button><button class="act" id="skill1">สกิล 1</button><button class="act" id="skill2">สกิล 2</button><button class="act" id="potion">ยา +HP</button></div></div>
+<div id="overlay"><div class="card"><h1>Anime World RPG 3D</h1><p>เปลี่ยนโลกเกมเป็นฉาก 3 มิติเต็มรูปแบบ<br>ตัวละคร สัตว์ประหลาด ต้นไม้ เมือง และคริสตัลเป็นโมเดล 3D</p>
+<select id="heroSelect" class="hero-select"><option value="knight">เร็น · นักดาบแสง</option><option value="mage">อากิ · จอมเวทน้ำแข็ง</option><option value="archer">ยูนะ · นักธนูสายลม</option><option value="shadow">ไค · นักดาบเงา</option></select>
+<p style="font-size:12px">มุมกล้อง 3D แบบเฉียง · เล่นคนเดียว · รองรับมือถือ Android<br>ต้องเชื่อมต่ออินเทอร์เน็ตเพื่อโหลดเอนจิน 3D</p><button class="start" id="start">เริ่มผจญภัย</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#8bc9e8');scene.fog=new THREE.Fog('#8bc9e8',34,95);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,180);
+camera.position.set(0,15,18);
+scene.add(new THREE.HemisphereLight(0xc9ecff,0x53613b,2.0));
+const sun=new THREE.DirectionalLight(0xffedcf,3.0);sun.position.set(-12,24,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-30;sun.shadow.camera.right=30;sun.shadow.camera.top=30;sun.shadow.camera.bottom=-30;scene.add(sun);
+const mat=(c,rough=.78,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
+const grass=mat('#4e9b60'),pathMat=mat('#c8ad79'),water= new THREE.MeshStandardMaterial({color:'#36b9d4',roughness:.22,metalness:.12});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),grass);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(9,100),pathMat);path.rotation.x=-Math.PI/2;path.position.set(0,.015,0);scene.add(path);
+const pond=new THREE.Mesh(new THREE.CylinderGeometry(5.5,5.5,.18,48),water);pond.position.set(15,.1,-12);pond.receiveShadow=true;scene.add(pond);
+const world=new THREE.Group();scene.add(world);
+const heroes={knight:{name:'เร็น',coat:'#4169b5',hair:'#33243b',damage:18},mage:{name:'อากิ',coat:'#7858b7',hair:'#b9e9ff',damage:16},archer:{name:'ยูนะ',coat:'#399779',hair:'#d9a84f',damage:17},shadow:{name:'ไค',coat:'#454e6d',hair:'#202536',damage:22}};
+let heroType='knight',player={x:0,z:0,hp:100,maxHp:100,level:1,xp:0,next:30,coins:0,kills:0,potions:3,damage:18,dirX:0,dirZ:1,walk:0,attack:0,skill:0,inv:0};
+const keys={};let started=false,enemies=[],gems=[],effects=[],city=0,boss=null,msgTimer=0;
+function say(s){document.querySelector('#message').textContent=s;msgTimer=2.5}
+function box(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function sphere(parent,r,material,x,y,z,scale=[1,1,1]){const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),material);m.position.set(x,y,z);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function makeTree(x,z,scale=1){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);world.add(g);const trunk=mat('#725035');const leaves=[mat('#26734a'),mat('#348d56'),mat('#55a965')];const t=new THREE.Mesh(new THREE.CylinderGeometry(.22,.34,2.2,8),trunk);t.position.y=1.1;t.castShadow=true;g.add(t);for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.45-i*.22,2.5,9),leaves[i]);c.position.y=2.2+i*.85;c.castShadow=true;g.add(c)}}
+function makeRock(x,z){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(.8,0),mat('#89939a'));r.position.set(x,.55,z);r.scale.set(1.3,.8,1);r.rotation.set(.2,Math.random()*3,.1);r.castShadow=true;world.add(r)}
+function makeCrystal(x,z){const g=new THREE.Group();g.position.set(x,0,z);world.add(g);const c=new THREE.Mesh(new THREE.OctahedronGeometry(.55),new THREE.MeshStandardMaterial({color:'#70efff',emissive:'#147dba',emissiveIntensity:1.2,metalness:.3,roughness:.2}));c.position.y=.8;c.castShadow=true;g.add(c);g.userData.spin=true;gems.push({x,z,mesh:g,life:999})}
+for(let i=0;i<54;i++){let x=(Math.random()-.5)*100,z=(Math.random()-.5)*100;if(Math.abs(x)>7)makeTree(x,z,.75+Math.random()*.65)}
+for(let i=0;i<24;i++){let x=(Math.random()-.5)*80,z=(Math.random()-.5)*80;if(Math.abs(x)>6)makeRock(x,z)}
+for(let i=0;i<9;i++)makeCrystal(-17+i*4,Math.sin(i*1.7)*12-9);
+function makeHero(type){heroType=type;player.damage=heroes[type].damage;document.querySelector('#heroName').textContent=heroes[type].name;
+ if(player.mesh)scene.remove(player.mesh);
+ const g=new THREE.Group();scene.add(g);player.mesh=g;
+ const skin=mat('#f2c6a4'),coat=mat(heroes[type].coat),hair=mat(heroes[type].hair),dark=mat('#253047'),gold=mat('#f3cf75',.3,.5);
+ // legs, boots, torso, neck, head
+ player.parts={};
+ player.parts.legL=box(g,.25,.72,.28,dark,-.19,.48,0);player.parts.legR=box(g,.25,.72,.28,dark,.19,.48,0);
+ box(g,.3,.18,.43,mat('#182237'),-.19,.12,.06);box(g,.3,.18,.43,mat('#182237'),.19,.12,.06);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.55,5,10),coat);torso.position.y=1.25;torso.castShadow=true;g.add(torso);
+ box(g,.22,.25,.23,skin,0,1.78,0);
+ const head=sphere(g,.39,skin,0,2.13,0,[.86,1.12,.82]);player.parts.head=head;
+ const cap=sphere(g,.405,hair,0,2.37,-.025,[1,.65,.95]);
+ // fringe spikes
+ for(let i=-1;i<=1;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.14,.48,7),hair);f.position.set(i*.2,2.15,.29);f.rotation.x=.22;f.castShadow=true;g.add(f)}
+ // eyes
+ for(let i of [-1,1]){sphere(g,.045,mat('#28334c'),i*.14,2.15,.333,[.7,1.2,.5]);}
+ // arms with joints
+ player.parts.armL=box(g,.22,.68,.24,coat,-.53,1.28,0);player.parts.armR=box(g,.22,.68,.24,coat,.53,1.28,0);
+ sphere(g,.13,skin,-.53,.88,.02);sphere(g,.13,skin,.53,.88,.02);
+ // sword
+ const sword=new THREE.Group();sword.position.set(.7,1.02,.13);g.add(sword);box(sword,.10,.95,.12,mat('#dff7ff',.22,.75),0,.5,0);box(sword,.48,.10,.18,gold,0,.12,0);box(sword,.15,.34,.15,dark,0,-.12,0);
+ player.parts.sword=sword;
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.62,24),new THREE.MeshBasicMaterial({color:'#193b2b',transparent:true,opacity:.32}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.025;g.add(shadow);
+ g.position.set(player.x,0,player.z);say('เลือก '+heroes[type].name+' แล้ว');return g}
+function makeSlime(x,z,isBoss=false){const g=new THREE.Group();scene.add(g);const size=isBoss?1.65:1;const body=new THREE.Mesh(new THREE.SphereGeometry(.72,24,18),new THREE.MeshPhysicalMaterial({color:isBoss?'#9b4cc4':'#5bcf91',roughness:.22,metalness:.04,clearcoat:.8,clearcoatRoughness:.12}));body.scale.set(1.1,.78,1);body.position.y=.65*size;body.castShadow=true;g.add(body);
+ const eyeMat=mat('#173b38',.25);for(const s of [-1,1])sphere(g,.09*size,eyeMat,s*.25*size,.78*size,.58*size,[.8,1.2,.5]);
+ const belly=sphere(g,.32*size,new THREE.MeshStandardMaterial({color:'#d5ffe2',transparent:true,opacity:.22}),0,.5*size,.55*size,[1,.7,.3]);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.78*size,.035,8,32),new THREE.MeshBasicMaterial({color:isBoss?'#ef9cff':'#b6ffda'}));ring.rotation.x=Math.PI/2;ring.position.y=.08;g.add(ring);
+ const hpbg=box(g,1.1*size,.09,.05,mat('#182333'),0,1.7*size,0);const hp=box(g,1.02*size,.055,.06,mat('#ff6385'),0,1.72*size,.035);
+ const e={x,z,mesh:g,hp: isBoss?420:32,max:isBoss?420:32,speed:isBoss?1.2:1.8,boss:isBoss,hpbar:hp,hit:0,phase:Math.random()*6};enemies.push(e);return e}
+for(let i=0;i<10;i++)makeSlime((Math.random()-.5)*45,(Math.random()-.5)*45);
+function updateHud(){document.querySelector('#level').textContent=player.level;document.querySelector('#hpText').textContent=Math.ceil(player.hp)+'/'+player.maxHp;document.querySelector('#hpBar').style.width=100*player.hp/player.maxHp+'%';document.querySelector('#xpText').textContent=player.xp+'/'+player.next;document.querySelector('#xpBar').style.width=100*player.xp/player.next+'%';document.querySelector('#coins').textContent=player.coins;document.querySelector('#kills').textContent=player.kills}
+function levelUp(){while(player.xp>=player.next){player.xp-=player.next;player.level++;player.next=Math.floor(player.next*1.45);player.maxHp+=12;player.hp=player.maxHp;player.coins+=20;say('เลเวลอัป! Lv.'+player.level)}}
+function burst(x,z,color='#a9f4ff'){for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.08,8,8),new THREE.MeshBasicMaterial({color}));m.position.set(x,.8+Math.random()*1.2,z);scene.add(m);effects.push({mesh:m,vx:(Math.random()-.5)*4,vy:Math.random()*3,vz:(Math.random()-.5)*4,life:.65})}}
+function attack(mult=1,range=2.6,damage=18){player.attack=.3;let hits=0;for(const e of [...enemies]){if(Math.hypot(e.x-player.x,e.z-player.z)<range+(e.boss?1:0)){e.hp-=damage*mult*(player.damage/18);e.hit=.2;hits++;burst(e.x,e.z,'#baf7ff');if(e.hp<=0){scene.remove(e.mesh);enemies=enemies.filter(v=>v!==e);player.kills++;player.coins+=e.boss?80:5;player.xp+=e.boss?100:12;makeCrystalDrop(e.x,e.z);if(e.boss)say('ชนะบอส! +80 เหรียญ')}else{e.hpbar.scale.x=Math.max(.02,e.hp/e.max)}}}if(!hits)say('เข้าใกล้ศัตรูอีกนิด');levelUp();updateHud()}
+function makeCrystalDrop(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const m=new THREE.Mesh(new THREE.OctahedronGeometry(.35),new THREE.MeshStandardMaterial({color:'#6df0ff',emissive:'#168cbd',emissiveIntensity:1.5}));m.position.y=.7;g.add(m);gems.push({x,z,mesh:g,life:20,drop:true})}
+function skill(n){if(player.skill>0)return say('สกิลกำลังพักฟื้น');player.skill=n===1?3.5:6;attack(n===1?1.7:2.2,n===1?4.2:5.2,n===1?24:32);say(n===1?'✦ คลื่นดาบ 3D!':'✧ วงแหวนเวท 3D!')}
+function bindHold(id,key){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>keys[key]=false))}
+[['up','up'],['down','down'],['left','left'],['right','right']].forEach(a=>bindHold(...a));
+document.querySelector('#attack').onclick=()=>attack();document.querySelector('#skill1').onclick=()=>skill(1);document.querySelector('#skill2').onclick=()=>skill(2);
+document.querySelector('#potion').onclick=()=>{if(player.potions&&player.hp<player.maxHp){player.potions--;player.hp=Math.min(player.maxHp,player.hp+40);say('ฟื้นฟู HP +40');updateHud()}else say('ยังใช้ยาไม่ได้')};
+document.querySelector('#heroBtn').onclick=()=>{const names=Object.keys(heroes),i=names.indexOf(heroType);makeHero(names[(i+1)%names.length]);player.mesh.position.set(player.x,0,player.z)};
+document.querySelector('#cityBtn').onclick=()=>{city=(city+1)%3;const palettes=[['#4e9b60','#8bc9e8'],['#b5a66b','#e5c8a0'],['#6a88a4','#a3c8dc']];grass.color.set(palettes[city][0]);scene.background.set(palettes[city][1]);scene.fog.color.set(palettes[city][1]);say(['ป่าเวทมนตร์','นครลอยฟ้า','ทะเลทรายจันทรา'][city]);};
+document.querySelector('#bossBtn').onclick=()=>{if(enemies.some(e=>e.boss))return say('มีบอสอยู่แล้ว');boss=makeSlime(player.x+5,player.z-5,true);say('บอสเงามารปรากฏตัว!')};
+document.querySelector('#shopBtn').onclick=()=>{if(player.coins>=10){player.coins-=10;player.potions++;say('ซื้อยาแล้ว!');updateHud()}else say('ต้องมี 10 เหรียญ')};
+document.querySelector('#start').onclick=()=>{started=true;document.querySelector('#overlay').style.display='none';say('เริ่มสำรวจโลก 3D!')};
+document.querySelector('#heroSelect').onchange=e=>makeHero(e.target.value);
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k.startsWith('arrow'))e.preventDefault();if(k==='arrowup'||k==='w')keys.up=true;if(k==='arrowdown'||k==='s')keys.down=true;if(k==='arrowleft'||k==='a')keys.left=true;if(k==='arrowright'||k==='d')keys.right=true;if(k===' ')attack();if(k==='1')skill(1);if(k==='2')skill(2)});
+addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowup'||k==='w')keys.up=false;if(k==='arrowdown'||k==='s')keys.down=false;if(k==='arrowleft'||k==='a')keys.left=false;if(k==='arrowright'||k==='d')keys.right=false});
+makeHero('knight');updateHud();
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ if(started){let dx=(keys.right?1:0)-(keys.left?1:0),dz=(keys.down?1:0)-(keys.up?1:0),len=Math.hypot(dx,dz)||1,moving=!!(dx||dz);
+ if(moving){dx/=len;dz/=len;player.dirX=dx;player.dirZ=dz;player.x+=dx*6*dt;player.z+=dz*6*dt;player.walk+=dt*9}
+ player.x=Math.max(-52,Math.min(52,player.x));player.z=Math.max(-52,Math.min(52,player.z));
+ player.attack=Math.max(0,player.attack-dt);player.skill=Math.max(0,player.skill-dt);player.inv=Math.max(0,player.inv-dt);
+ const p=player.mesh;p.position.set(player.x,Math.abs(Math.sin(player.walk))* (moving?.09:.015),player.z);p.rotation.y=Math.atan2(player.dirX,player.dirZ);
+ player.parts.legL.rotation.x=moving?Math.sin(player.walk)*.65:0;player.parts.legR.rotation.x=moving?-Math.sin(player.walk)*.65:0;player.parts.armL.rotation.x=moving?-Math.sin(player.walk)*.38:0;player.parts.armR.rotation.x=moving?Math.sin(player.walk)*.38:0;player.parts.sword.rotation.x=player.attack>0?-1.2:0;
+ for(const e of enemies){e.phase+=dt*4;const d=Math.hypot(player.x-e.x,player.z-e.z);if(d>1.25){e.x+=(player.x-e.x)/d*e.speed*dt;e.z+=(player.z-e.z)/d*e.speed*dt}e.mesh.position.set(e.x,Math.abs(Math.sin(e.phase))*.12,e.z);e.mesh.scale.y=1+Math.sin(e.phase)*.045;if(d<1.4&&player.inv<=0){player.hp-=e.boss?13:7;player.inv=.8;if(player.hp<=0){player.hp=player.maxHp;player.x=0;player.z=0;say('กลับจุดเริ่มต้น เสีย 10 เหรียญ');player.coins=Math.max(0,player.coins-10)}updateHud()}}
+ for(const g of gems){g.life-=dt;g.mesh.rotation.y+=dt*1.8;g.mesh.position.y=.12+Math.sin(t*3+g.x)*.15;if(Math.hypot(g.x-player.x,g.z-player.z)<1.4){player.xp+=8;player.coins+=2;g.life=0;scene.remove(g.mesh);levelUp();updateHud();say('เก็บคริสตัล +EXP')}}gems=gems.filter(g=>g.life>0);
+ for(const f of effects){f.life-=dt;f.mesh.position.x+=f.vx*dt;f.mesh.position.y+=f.vy*dt;f.mesh.position.z+=f.vz*dt;f.vy-=5*dt;f.mesh.scale.multiplyScalar(.97);if(f.life<=0)scene.remove(f.mesh)}effects=effects.filter(f=>f.life>0);
+ if(enemies.length<10&&Math.random()<dt*.22)makeSlime(player.x+(Math.random()-.5)*30,player.z+(Math.random()-.5)*30);
+ if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0)document.querySelector('#message').textContent='สำรวจโลก 3D และกำจัดสไลม์!'}
+ updateHud();
+ }
+ const target=new THREE.Vector3(player.x,0,player.z);camera.position.lerp(new THREE.Vector3(player.x,13,player.z+16),.08);camera.lookAt(target);
+ renderer.render(scene,camera);
+}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+</script>
+</body></html>
